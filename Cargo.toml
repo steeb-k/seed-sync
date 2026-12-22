@@ -50,7 +50,7 @@ data-encoding = "2"       # base32 for key strings
 bech32 = "0.12"
 
 # --- crypto / hashing ---
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
 blake3 = "1"
 rand = "0.8"
 
