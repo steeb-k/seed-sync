@@ -40,7 +40,7 @@ use iroh_docs::{
     AuthorId, NamespaceId, NamespaceSecret,
 };
 use rand::seq::SliceRandom;
-use rand::Rng;
+use rand::{Rng, RngExt};
 use serde::{Deserialize, Serialize};
 
 /// How long since a peer was last heard from before we consider it offline.
@@ -1623,7 +1623,7 @@ fn live_providers_from(
             }
         }
     }
-    peers.shuffle(&mut rand::thread_rng());
+    peers.shuffle(&mut rand::rng());
     // Fully-synced peers first (they can serve anything); stable sort keeps the
     // shuffle within each group so load still spreads.
     peers.sort_by_key(|(_, pct)| std::cmp::Reverse(*pct >= 100));
@@ -1674,10 +1674,10 @@ async fn swarm_download(
         .collect();
     // Per-part master grace (rounds), randomized so downloaders desynchronize.
     let grace: Vec<u32> = {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         ranges
             .iter()
-            .map(|_| rng.gen_range(0..SWARM_MASTER_GRACE_ROUNDS))
+            .map(|_| rng.random_range(0..SWARM_MASTER_GRACE_ROUNDS))
             .collect()
     };
 
@@ -4916,7 +4916,7 @@ impl Engine {
     /// [`PresenceRejoin::join`]: crate::presence::PresenceRejoin::join
     pub fn presence_rejoins(&self) -> Vec<crate::presence::PresenceRejoin> {
         let self_id = self.node.endpoint.id();
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         let mut out = Vec::new();
         for s in self.shares.values() {
             let Some(h) = s.presence.as_ref() else {
@@ -5074,7 +5074,7 @@ impl Engine {
     /// [`presence_rejoins`]: Engine::presence_rejoins
     pub fn diverged_doc_resyncs(&mut self) -> Vec<DocResync> {
         let self_id = self.node.endpoint.id();
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         let now = now_secs();
         let mut out = Vec::new();
         for (id, s) in self.shares.iter_mut() {

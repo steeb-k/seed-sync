@@ -174,7 +174,7 @@ fn now_unix() -> i64 {
 fn clean(root: &Path) -> anyhow::Result<()> {
     let pids_file = root.join("pids.txt");
     if let Ok(text) = std::fs::read_to_string(&pids_file) {
-        let mut sys = sysinfo::System::new();
+        let mut sys = sysinfo::System::new()?;
         sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
         for line in text.lines() {
             if let Ok(pid) = line.trim().parse::<u32>() {
@@ -415,7 +415,7 @@ async fn run(a: RunArgs, spec: CorpusSpec, kind: &str) -> anyhow::Result<()> {
         csv,
         "unix,elapsed_s,node,role,status,percent,online,total,retrying,cpu_pct,rss_mb"
     )?;
-    let mut sys = sysinfo::System::new();
+    let mut sys = sysinfo::System::new()?;
     let mut anomalies: Vec<String> = Vec::new();
     let mut out_of_sync_since: BTreeMap<usize, u64> = BTreeMap::new();
     let mut hot_since: BTreeMap<usize, u64> = BTreeMap::new();
