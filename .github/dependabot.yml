@@ -22,6 +22,14 @@ updates:
       cargo-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # 0.7.1 pulls rustls-platform-verifier-android 0.2.0, which stopped
+      # shipping its AAR inside the crate. android/settings.gradle.kts still
+      # resolves it from there, and PR CI does not build Android, so the bump
+      # passes its checks and then breaks the APK. Drop this once the Gradle
+      # setup follows the crate's new instructions.
+      - dependency-name: rustls-platform-verifier
+        versions: [">=0.7.1"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
