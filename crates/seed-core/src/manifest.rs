@@ -245,7 +245,8 @@ pub fn verify_root(manifest: &Manifest, entries: &[FileEntry]) -> Result<(), Man
 mod tests {
     use super::*;
     use ed25519_dalek::SigningKey;
-    use rand::rngs::OsRng;
+    use rand::rand_core::UnwrapErr;
+    use rand::rngs::SysRng;
 
     fn sample_entries() -> Vec<FileEntry> {
         vec![
@@ -283,7 +284,7 @@ mod tests {
 
     #[test]
     fn valid_manifest_verifies() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let signed = build(&key, 1, 9_999_999_999, &entries);
         let share_id = blake3::hash(&key.verifying_key().to_bytes())
@@ -301,8 +302,8 @@ mod tests {
 
     #[test]
     fn rejects_wrong_signer() {
-        let key = SigningKey::generate(&mut OsRng);
-        let attacker = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
+        let attacker = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let signed = build(&key, 1, 9_999_999_999, &entries);
         let share_id = blake3::hash(&key.verifying_key().to_bytes())
@@ -319,7 +320,7 @@ mod tests {
 
     #[test]
     fn rejects_tampered_signature() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let mut signed = build(&key, 1, 9_999_999_999, &entries);
         signed.manifest_cbor[0] ^= 0xff; // tamper after signing
@@ -337,7 +338,7 @@ mod tests {
 
     #[test]
     fn rejects_stale_seqno() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let signed = build(&key, 5, 9_999_999_999, &entries);
         let share_id = blake3::hash(&key.verifying_key().to_bytes())
@@ -357,7 +358,7 @@ mod tests {
 
     #[test]
     fn rejects_expired() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let signed = build(&key, 1, 500, &entries);
         let share_id = blake3::hash(&key.verifying_key().to_bytes())
@@ -380,7 +381,7 @@ mod tests {
 
     #[test]
     fn rejects_root_mismatch() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::generate(&mut UnwrapErr(SysRng));
         let entries = sample_entries();
         let signed = build(&key, 1, 9_999_999_999, &entries);
         let share_id = blake3::hash(&key.verifying_key().to_bytes())

@@ -73,7 +73,7 @@ async fn two_nodes_reconcile_a_document() -> anyhow::Result<()> {
     let doc = a_api.create().await?;
 
     // A "manifest" value signed by a master key, plus a file entry.
-    let master = SigningKey::generate(&mut rand::rngs::OsRng);
+    let master = SigningKey::generate(&mut rand::rand_core::UnwrapErr(rand::rngs::SysRng));
     let manifest_payload = b"manifest-v1-bytes".to_vec();
     let sig = master.sign(&manifest_payload).to_bytes().to_vec();
     doc.set_bytes(author, b"\x00manifest".to_vec(), manifest_payload.clone())

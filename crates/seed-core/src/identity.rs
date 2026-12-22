@@ -77,8 +77,9 @@ pub enum KeyError {
 impl ShareKey {
     /// Generate a brand-new master key for a fresh share.
     pub fn generate_master() -> Self {
-        use rand::rngs::OsRng;
-        let signing = SigningKey::generate(&mut OsRng);
+        use rand::rand_core::UnwrapErr;
+        use rand::rngs::SysRng;
+        let signing = SigningKey::generate(&mut UnwrapErr(SysRng));
         Self {
             role: Role::Master,
             master_pub: signing.verifying_key(),
