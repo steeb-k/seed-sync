@@ -32,7 +32,7 @@ iroh-tickets = "1.0"
 # lockstep with the iroh bump above.
 iroh-mdns-address-lookup = "0.4"
 # bao-tree must match the version iroh-blobs pulls in (used for streamed blob repair).
-bao-tree = "0.16"
+bao-tree = "0.17"
 
 # --- async runtime / utils ---
 tokio = { version = "1", features = ["full"] }
