@@ -13,7 +13,7 @@ walkdir.workspace = true
 
 # seed-soak bin only (this crate is dev-only, so these never ship).
 clap.workspace = true
-sysinfo = "0.33"
+sysinfo = "0.40"
 
 # IPC client plumbing for driving real daemon processes (tests + the soak bin).
 seed-ipc = { path = "../seed-ipc", features = ["transport"] }
