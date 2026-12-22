@@ -52,7 +52,7 @@ bech32 = "0.12"
 # --- crypto / hashing ---
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 blake3 = "1"
-rand = "0.8"
+rand = "0.10"
 
 # --- storage / fs ---
 rusqlite = { version = "0.40", features = ["bundled"] }
