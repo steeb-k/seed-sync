@@ -24,7 +24,7 @@ rust-version = "1.85"
 # --- iroh P2P stack (pin together; all resolve to iroh-base 1.0) ---
 iroh = "1.0"
 iroh-blobs = "0.103"
-iroh-gossip = "0.101"
+iroh-gossip = "0.103"
 iroh-docs = "0.101"
 iroh-tickets = "1.0"
 # mDNS-based local-network address lookup: lets peers on the same LAN discover
