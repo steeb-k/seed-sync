@@ -5,6 +5,8 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-23
+
 ### Fixed
 - **The daily auto-update on Linux tarball installs never ran an update.** The update timer runs
   with systemd's `PATH`, which usually has no `~/.local/bin`, so `seed-sync --update` could not

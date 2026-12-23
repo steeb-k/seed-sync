@@ -28,8 +28,8 @@ android {
         targetSdk = 35
         // versionCode scheme: MAJOR*10000 + MINOR*100 + PATCH (so 1.2.0 -> 10200),
         // monotonic and decodable. versionName tracks the workspace version.
-        versionCode = 900
-        versionName = "0.9.0"
+        versionCode = 901
+        versionName = "0.9.1"
     }
 
     signingConfigs {
