@@ -22,7 +22,7 @@ rust-version = "1.91"
 # `cargo tree -d` and confirm a single `iroh-base` resolves.
 [workspace.dependencies]
 # --- iroh P2P stack (pin together; all resolve to iroh-base 1.0) ---
-iroh = "1.0"
+iroh = "1.7"
 iroh-blobs = "0.103"
 iroh-gossip = "0.101"
 iroh-docs = "0.101"
@@ -109,20 +109,12 @@ strip = true
 #    per in-flight stream (16/connection) so QUIC flow control pushes back
 #    instead. Still unfixed on upstream main (2026-07-24).
 #
-# Vendored, one-hunk-patched iroh 1.0.3 (see vendor/iroh, known-issues #9):
-# upstream's per-remote path-open retry queue (`pending_open_paths`,
-# socket/remote_map/remote_state.rs) pushes without dedup and the 333 ms drain
-# re-opens each entry on EVERY connection to the remote, re-pushing each one that
-# still fails — so with C connections at the path-id cap the queue is multiplied
-# by ~C per cycle. A remote whose CIDs stay exhausted (an unroutable advertised
-# address, a dead or stalled peer) grows it without bound; fleet-soak daemons
-# died on the deque's doubling realloc (single 5-80 GiB allocation failures).
-# The patch dedups the queue and caps it at 64 entries, in the same shape as the
-# fix proposed upstream so it drops out cleanly when that merges.
-# Tracked upstream (filed independently by another fleet):
-# https://github.com/n0-computer/iroh/issues/4390 — OPEN as of iroh 1.0.3
-# (2026-07-20); introduced in 1.0.0 by n0-computer/iroh#4296. Re-check that
-# issue on every iroh bump — it is the one hunk with a path to deletion.
+# iroh itself is NOT vendored any more. Through 0.9.x we carried a patched
+# iroh 1.0.3 for the `pending_open_paths` retry queue (known-issues #9,
+# https://github.com/n0-computer/iroh/issues/4390), which grew without bound
+# and killed fleet-soak daemons on 5-80 GiB allocations. Upstream fixed it in
+# iroh 1.4.0 (the queue now holds an address once; it has no cap, where our
+# patch capped at 64). Keep `iroh` at 1.4 or later.
 #
 # Vendored, two-hunk-patched iroh-docs 0.101.0 (see vendor/iroh-docs,
 # known-issues #5): the single-threaded docs sync actor deadlocked
@@ -136,5 +128,4 @@ strip = true
 # polling. Still unfixed on upstream main (2026-07-24).
 [patch.crates-io]
 iroh-blobs = { path = "vendor/iroh-blobs" }
-iroh = { path = "vendor/iroh" }
 iroh-docs = { path = "vendor/iroh-docs" }
