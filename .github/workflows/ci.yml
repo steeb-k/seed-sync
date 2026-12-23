@@ -50,7 +50,7 @@ jobs:
       # Uses the toolchain preinstalled on the runner rather than a
       # setup-toolchain action: one less third-party action in the supply chain
       # for a workflow whose whole point is to be trustworthy. The workspace
-      # sets rust-version = 1.85, far below what the image ships.
+      # sets rust-version = 1.91, below what the image ships.
       - name: Toolchain versions
         run: |
           rustc --version

@@ -38,7 +38,6 @@ rand.workspace = true
 
 # storage / fs
 rusqlite.workspace = true
-notify.workspace = true
 walkdir.workspace = true
 globset.workspace = true
 directories.workspace = true
