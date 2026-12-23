@@ -5,6 +5,8 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-23
+
 ### Added
 - **Check for updates, from the tray.** The tray menu has a new **Check for updates** entry that
   says whether a newer version is out. When one is, the entry becomes **Update to** that version
