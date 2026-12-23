@@ -42,12 +42,13 @@ why, and the fix or current disposition.
 | 37 | a share whose folder is on a removed drive kills the daemon on every start, silently (exit 0) | fixed (held inert as `FolderMissing`, never recreated, auto-resume; real exit code to the SCM) |
 | 38 | a member lists a blob it cannot serve, reads 100%, and refuses every peer's fetch of it forever | fixed (health proves servability with a read; a refused fetch triggers a re-import from disk) |
 
-Three vendored crates carry upstream fixes (`vendor/iroh`, `vendor/iroh-blobs`,
-`vendor/iroh-docs` — see `vendor/README.md` for the per-hunk detail and the
-re-vendor checklist, and `[patch.crates-io]` in the workspace `Cargo.toml`). All
-six hunks are still needed: five are unfixed on upstream `main`, and the sixth
-(#9's) is tracked as [iroh#4390](https://github.com/n0-computer/iroh/issues/4390),
-still open. **Before re-vendoring at a new version, re-check each patch site
+Two vendored crates carry upstream fixes (`vendor/iroh-blobs`, `vendor/iroh-docs`
+— see `vendor/README.md` for the per-hunk detail and the re-vendor checklist, and
+`[patch.crates-io]` in the workspace `Cargo.toml`). Their five hunks were unfixed
+on upstream `main` when last checked (2026-07-24). A third, `vendor/iroh`, carried
+#9's fix until 0.9.x; upstream fixed that in iroh 1.4.0
+([iroh#4390](https://github.com/n0-computer/iroh/issues/4390)) and 0.10.0 takes
+iroh 1.7 from crates.io. **Before re-vendoring at a new version, re-check each patch site
 upstream** — a hunk that has been fixed there should be dropped, not carried
 forward. The divergence-detection design lives in `divergence-detection.md`.
 
@@ -217,16 +218,18 @@ all connections, re-pushing every one that still fails. A remote whose CIDs stay
 exhausted — a dead or overloaded peer, of which a struggling fleet has plenty —
 turns the queue into unbounded growth until the deque's doubling realloc fails.
 
-Fixed with a vendored iroh patch (`vendor/iroh`, one hunk): dedup
-`pending_open_paths` on push and cap it at 64 entries. Kept as defense-in-depth:
+Fixed through 0.9.x with a vendored iroh patch (`vendor/iroh`, one hunk): dedup
+`pending_open_paths` on push and cap it at 64 entries. From 0.10.0 the fix is
+upstream's, in iroh 1.4.0 and later: an address is queued once, with no cap. That
+version has not been through a fleet soak here. Kept as defense-in-depth:
 the iroh-blobs provider accept loop is capped at 16 concurrent streams per
 connection, and swarm part-primaries rotate only over members that can serve a
 range.
 
 **Upstream (2026-07-24).** Independently reported by another operator as
 [iroh#4390](https://github.com/n0-computer/iroh/issues/4390) — same code path,
-same backtrace, a single ~24 GB allocation measured on macOS. **Open as of iroh
-1.0.3**, so our patch is still required. Their report adds two things we did not
+same backtrace, a single ~24 GB allocation measured on macOS. It was open through
+iroh 1.3 and closed on 2026-10-06, fixed in 1.4.0. Their report adds two things we did not
 know:
 
 - The multiplier is the **connection count**. The drain calls
