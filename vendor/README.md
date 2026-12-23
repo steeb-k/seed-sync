@@ -1,6 +1,6 @@
 # Vendored, patched dependencies
 
-Three crates.io crates are vendored here and patched in place, wired in via
+Two crates.io crates are vendored here and patched in place, wired in via
 `[patch.crates-io]` in the workspace `Cargo.toml`. Each carries fixes for
 upstream bugs that bit us at fleet scale.
 
@@ -15,7 +15,6 @@ Current state (verified 2026-07-24):
 
 | Crate | Version | Hunks | Issue | Upstream status |
 |-------|---------|-------|-------|-----------------|
-| `iroh` | 1.0.3 | 1 | known-issues #9 | tracked as [iroh#4390](https://github.com/n0-computer/iroh/issues/4390) — open |
 | `iroh-blobs` | 0.103.0 | 3 | known-issues #25, #9, #38 | unfixed on `main` |
 | `iroh-docs` | 0.101.0 | 2 | known-issues #5 | unfixed on `main` |
 
@@ -25,39 +24,6 @@ ids (they say #11 and #7 for what is now #9 and #5) — cross-reference by title
 not by number.
 
 ---
-
-## iroh 1.0.3 — unbounded `pending_open_paths` retry queue (1 hunk)
-
-**Why:** `open_path_on_conn` (`src/socket/remote_map/remote_state.rs`) pushes a
-failed address onto `State::pending_open_paths` unconditionally when
-`open_path_ensure` returns `RemoteCidsExhausted` / `MaxPathIdReached`. The
-333 ms drain then re-opens each queued entry on *every* connection to that
-remote, and each connection still at its path-id cap re-queues the same address
-— so with C connections the queue is multiplied by ~C every cycle. With a single
-connection it is steady-state, which is why this only shows up at fleet scale.
-
-A remote whose CIDs stay exhausted (an unroutable advertised address, a dead or
-overloaded peer — of which a struggling fleet has plenty) grows the queue without
-bound. Our soak daemons died on the `VecDeque` doubling realloc with single
-failed allocations of 5, 10, 20, 40 and 80 GiB. See known-issues #9.
-
-**The patch:** a module-level `MAX_PENDING_OPEN_PATHS = 64` plus an
-`enqueue_pending_open_path` helper that dedups on push and evicts the front entry
-when full; the requeue site calls the helper instead of `push_back`.
-
-This is deliberately the **same shape as the fix proposed in
-[iroh#4390](https://github.com/n0-computer/iroh/issues/4390)**, so the hunk drops
-out cleanly once upstream merges it.
-
-**Status:** filed upstream by another operator hitting the identical stack
-(their evidence: a single ~24 GB allocation on macOS, same backtrace). Introduced
-in iroh 1.0.0 by [iroh#4296](https://github.com/n0-computer/iroh/pull/4296).
-**Open as of 1.0.3.** Re-check that issue on every iroh bump — this is the one
-patch with a live path to deletion.
-
-Note the issue's closing observation, which we have *not* addressed: persistent
-`MaxPathIdReached` suggests unreachable candidate paths are not being abandoned
-to free path-id budget. Dedup+cap fixes the memory, not that root cause.
 
 ## iroh-blobs 0.103.0 — Windows cross-volume reference export (hunk 1 of 3)
 
@@ -155,21 +121,23 @@ The app keeps a backstop regardless: `DOC_READ_TIMEOUT_SECS = 120` in
 These are crates.io tarballs unpacked verbatim, then patched — there is no git
 history to merge against, so a bump is a re-apply, not a rebase.
 
-1. Check whether the bug is fixed upstream first. For `iroh`, that means
-   [iroh#4390](https://github.com/n0-computer/iroh/issues/4390); for the others,
-   read the patch site on upstream `main`. **If it's fixed, drop the vendored
-   crate entirely** rather than carrying a dead patch.
+1. Check whether the bug is fixed upstream first: read the patch site on
+   upstream `main`. **If it's fixed, drop the vendored crate entirely** rather
+   than carrying a dead patch. That is what happened to `vendor/iroh`: its one
+   hunk (the `pending_open_paths` queue,
+   [iroh#4390](https://github.com/n0-computer/iroh/issues/4390)) was fixed in
+   iroh 1.4.0, and seed-sync 0.10.0 moved to iroh 1.7 from crates.io.
 2. Download and unpack the new version:
    ```bash
-   curl -sL https://static.crates.io/crates/iroh/iroh-<VER>.crate | tar xz
+   curl -sL https://static.crates.io/crates/iroh-blobs/iroh-blobs-<VER>.crate | tar xz
    ```
 3. Diff the old vendored tree against the *old* stock tarball to confirm you know
    every hunk you are carrying (should match `grep -rn "SEED-SYNC PATCH"`).
 4. Replace the tree, preserving the `.cargo-ok` marker, and re-apply each hunk.
 5. Verify the result is stock + your hunks and nothing else:
    ```bash
-   diff -rq iroh-<VER> vendor/iroh    # expect only .cargo-ok + patched files
-   diff -u  iroh-<VER>/src/.../file.rs vendor/iroh/src/.../file.rs
+   diff -rq iroh-blobs-<VER> vendor/iroh-blobs    # expect only .cargo-ok + patched files
+   diff -u  iroh-blobs-<VER>/src/.../file.rs vendor/iroh-blobs/src/.../file.rs
    ```
 6. Bump the version in this README's table and in the `[patch.crates-io]` comment
    block in the workspace `Cargo.toml`.
@@ -178,5 +146,5 @@ history to merge against, so a bump is a re-apply, not a rebase.
    (`unstable-custom-transports` → `PathSelector`, `unstable-net-report` →
    `net_report()`); see `docs/iroh-1.0-api-notes.md`.
 9. Run the acceptance gate (`scripts/test-acceptance.ps1`), and for any change
-   touching `vendor/iroh` or the provider loop, a fleet soak — these patches
+   touching the `iroh` version or the provider loop, a fleet soak — these patches
    exist because of failures that only appear at scale.

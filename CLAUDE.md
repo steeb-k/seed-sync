@@ -112,7 +112,7 @@ environment looks off, `scripts/run-linux.sh` self-checks and points at
   - `.github/workflows/cargo-deny.yml` — supply-chain checks (advisories,
     licenses, sources, `--all-features`). `deny.toml`'s `ignore` list is the
     open-advisory backlog; removing an entry is how one gets fixed. Note it
-    checks the **vendored** `iroh*` copies as path deps, so advisories filed
+    checks the **vendored** `iroh-blobs` and `iroh-docs` copies as path deps, so advisories filed
     against the real upstream versions will not match them.
 - **The tray's "Check for updates" goes through the daemon, and the daemon only *starts* the update
   job.** The tray menu is *Open S.E.E.D.* / *Pause syncing* / *Check for updates* / *Quit*. The

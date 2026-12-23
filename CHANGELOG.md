@@ -5,6 +5,19 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+### Added
+- **Post-quantum key exchange between devices.** Connections between two devices on this version
+  or later agree their keys with a hybrid of X25519 and ML-KEM, so traffic recorded today stays
+  private against a future quantum computer. A connection to a device on an older version falls
+  back to X25519 alone. Device identity is still Ed25519.
+
+### Changed
+- **iroh 1.0.3 to 1.7.0, from crates.io.** SEED Sync carried its own patched copy of iroh for the
+  runaway-memory bug ([iroh#4390](https://github.com/n0-computer/iroh/issues/4390)). iroh fixed
+  that in 1.4.0, so the patched copy is gone. The patched `iroh-blobs` and `iroh-docs` stay; the
+  bugs they fix are still present upstream. Upgrade the devices that share a folder together:
+  syncing between this version and 0.9.x or earlier was not verified.
+
 ## [0.9.2] - 2026-12-23
 
 ### Added

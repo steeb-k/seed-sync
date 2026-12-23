@@ -56,10 +56,11 @@ from `warn!` to `debug!`, and net-report / reportgen / pkarr spans from
 about making an outage self-evident in logs, so re-check the daemon's tracing
 filter still surfaces what `relays.rs` needs before trusting a quiet log.
 
-**Still patched, still required:** `vendor/iroh` carries the
-`pending_open_paths` dedup+cap (known-issues #9,
-[iroh#4390](https://github.com/n0-computer/iroh/issues/4390) — open as of 1.0.3).
-`remote_state.rs` was untouched between 1.0.0 and 1.0.3. See `vendor/README.md`.
+**No longer patched:** `vendor/iroh` carried the `pending_open_paths` dedup+cap
+(known-issues #9, [iroh#4390](https://github.com/n0-computer/iroh/issues/4390))
+through 0.9.x. Upstream fixed it in iroh 1.4.0, and the workspace now takes iroh
+1.7 from crates.io. Do not pin `iroh` below 1.4. The notes in this file were
+verified against 1.0.x; re-check a call against the 1.7 source before relying on it.
 
 **Bump gotcha:** `[patch.crates-io]` is silently ignored when the patched
 version differs from what `Cargo.lock` pins — cargo emits only a *warning*
