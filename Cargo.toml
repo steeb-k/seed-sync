@@ -79,6 +79,10 @@ thiserror = "1"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 
+# --- update check (daemon) ---
+# rustls + ring, the TLS stack already in the tree through iroh.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
 [profile.release]
 opt-level = "z"
 lto = true

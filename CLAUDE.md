@@ -114,6 +114,19 @@ environment looks off, `scripts/run-linux.sh` self-checks and points at
     open-advisory backlog; removing an entry is how one gets fixed. Note it
     checks the **vendored** `iroh*` copies as path deps, so advisories filed
     against the real upstream versions will not match them.
+- **The tray's "Check for updates" goes through the daemon, and the daemon only *starts* the update
+  job.** The tray menu is *Open S.E.E.D.* / *Pause syncing* / *Check for updates* / *Quit*. The
+  GUI sends `CheckUpdate` / `StartUpdate` over IPC (`seed-gui/src/update.rs` →
+  `seed-daemon/src/update.rs`; `seed-cli check-update` / `seed-cli update` send the same two).
+  `CheckUpdate` reads the latest release tag of `steeb-k/seed-sync-binaries`; `StartUpdate` takes
+  no arguments and starts the installer's existing job (`systemctl --user start --no-block
+  seed-sync-update.service`, `schtasks /Run /TN SeedSyncUpdate`, or `launchctl kickstart
+  gui/<uid>/io.github.steeb_k.SeedSync.update`). Don't make the daemon run the updater as a child
+  (the updater stops the daemon; on systemd the child dies with the daemon's cgroup), don't make
+  the GUI download or install anything, and don't add parameters to the request (on Windows any
+  local user can send it to a SYSTEM service). The IPC contract has **no protocol version**: new
+  requests are appended as enum variants, and an older daemon just drops a frame it cannot decode.
+  See `docs/releasing.md` ("Check for updates from the tray").
 - **Version** is set once in `[workspace.package]` in `Cargo.toml`.
 - **License:** GPL-3.0-or-later.
 - Match the surrounding code's style; run `cargo fmt` and `cargo clippy` before

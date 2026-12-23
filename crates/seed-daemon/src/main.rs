@@ -169,6 +169,7 @@ fn init_logging(command: &Command, data_dir_override: Option<PathBuf>) {
 
 #[cfg(windows)]
 mod service;
+mod update;
 
 fn platform_service_cmd(cmd: &str) -> anyhow::Result<()> {
     #[cfg(windows)]
@@ -973,6 +974,13 @@ async fn handle_request(daemon: &Daemon, req: IpcRequest) -> anyhow::Result<IpcR
                 job.send().await;
             }
             let _ = daemon.events.send(IpcEvent::ShareListChanged);
+            IpcResponse::Ok
+        }
+        // Neither takes the engine lock: a slow release server must not stall
+        // the reconcile loop or other requests.
+        IpcRequest::CheckUpdate => IpcResponse::Update(update::check().await?),
+        IpcRequest::StartUpdate => {
+            update::start().await?;
             IpcResponse::Ok
         }
         IpcRequest::Subscribe => IpcResponse::Ok, // handled before dispatch

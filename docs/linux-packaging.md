@@ -28,6 +28,9 @@ the keyring, full network (iroh), the session bus (tray), and system GTK 4.10+/l
 The public-repo, version-driven, CI-built distribution model is shared across all
 platforms and documented once in [`releasing.md`](releasing.md#distribution-model).
 On Linux the updater is `seed-sync --update`, run daily by `seed-sync-update.timer`.
+The tray's **Check for updates** entry starts the same `seed-sync-update.service` on demand,
+through the daemon ([`releasing.md`](releasing.md#check-for-updates-from-the-tray)); on a
+native package it only names the package manager command.
 
 ## One-time setup (do this once, ever)
 1. **Create the public artifact repo** `steeb-k/seed-sync-binaries` (empty is fine; it just
@@ -105,7 +108,8 @@ The data dir + socket are chosen by the `directories` crate; on Linux `ProjectDi
 on it by default, so no socket args are needed. `SEED_SOCKET` overrides it if ever necessary.
 
 ## How an upgrade actually happens
-1. `seed-sync-update.timer` fires → runs `seed-sync --update`.
+1. `seed-sync-update.timer` fires (or the tray's **Update to <version>** entry makes the daemon
+   run `systemctl --user start --no-block seed-sync-update.service`) → runs `seed-sync --update`.
 2. It GETs `https://api.github.com/repos/steeb-k/seed-sync-binaries/releases/latest`
    (public), reads the tag, and compares to `seed-daemon --version`.
 3. If newer: download the tarball to a temp dir, extract, then `apply_tree`:

@@ -98,6 +98,10 @@ enum Command {
         #[arg(long)]
         token: Option<String>,
     },
+    /// Show the installed and latest versions, and how this install is updated.
+    CheckUpdate,
+    /// Start the update job now (installs the latest release if there is one).
+    Update,
 }
 
 #[tokio::main]
@@ -128,6 +132,8 @@ async fn main() -> anyhow::Result<()> {
         Command::SetName { name } => IpcRequest::SetDeviceName { name },
         Command::Relays => IpcRequest::GetRelays,
         Command::RelayTest { url, token } => IpcRequest::TestRelay { url, token },
+        Command::CheckUpdate => IpcRequest::CheckUpdate,
+        Command::Update => IpcRequest::StartUpdate,
         // The add/remove/mode edits are read-modify-write on the full settings.
         Command::RelayAdd { url, token } => {
             let mut settings = fetch_relays(&cli.socket).await?;
@@ -310,6 +316,30 @@ fn print_response(resp: &IpcResponse) {
             println!("{}: {detail}", if *ok { "ok" } else { "failed" });
             if !ok {
                 std::process::exit(1);
+            }
+        }
+        IpcResponse::Update(u) => {
+            println!("installed: {}", u.installed);
+            println!("latest:    {}", u.latest.as_deref().unwrap_or("unknown"));
+            println!(
+                "status:    {}",
+                if u.available {
+                    "update available"
+                } else {
+                    "up to date"
+                }
+            );
+            match u.channel {
+                seed_ipc::UpdateChannel::SelfManaged => {
+                    println!("updates:   automatic, or now with `seed-cli update`")
+                }
+                seed_ipc::UpdateChannel::PackageManager => {
+                    println!("updates:   through the system package manager")
+                }
+                seed_ipc::UpdateChannel::Unknown => println!("updates:   not managed"),
+            }
+            if let Some(hint) = &u.hint {
+                println!("{hint}");
             }
         }
         IpcResponse::Ok => println!("ok"),

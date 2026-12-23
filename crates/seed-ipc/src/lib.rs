@@ -122,6 +122,20 @@ pub enum IpcRequest {
     GetPeerHealth {
         share_id: ShareId,
     },
+    /// Ask whether a newer release exists. The daemon queries the release feed
+    /// (seconds, needs the internet) and replies with [`IpcResponse::Update`], or
+    /// `Err` if the feed can't be reached.
+    ///
+    /// The two update requests were added after 0.9.1. There is no protocol
+    /// version to negotiate: an older daemon cannot decode the frame and closes
+    /// the connection, which a client sees as "no answer".
+    CheckUpdate,
+    /// Start the platform's own update job (the one the daily schedule runs).
+    /// `Ok` means the job was started, not that the update finished: the job
+    /// restarts the daemon and the tray GUI, so this connection drops if it
+    /// installs anything. `Err` on an install the daemon can't update, such as
+    /// a system package.
+    StartUpdate,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,8 +164,39 @@ pub enum IpcResponse {
         detail: String,
     },
     NodeAddr(String),
+    /// Installed vs. latest release (reply to [`IpcRequest::CheckUpdate`]).
+    Update(UpdateInfo),
     Ok,
     Err(String),
+}
+
+/// Who is responsible for updating this install.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UpdateChannel {
+    /// Installed by SEED Sync's own installer, which also set up an update job
+    /// (systemd user unit / scheduled task / LaunchAgent). `StartUpdate` runs it.
+    SelfManaged,
+    /// Installed as a system package (.deb / .rpm / Arch); the package manager
+    /// updates it and `StartUpdate` is refused.
+    PackageManager,
+    /// Neither, for example a development build. `StartUpdate` is refused.
+    Unknown,
+}
+
+/// Reply to [`IpcRequest::CheckUpdate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdateInfo {
+    /// The running daemon's version, without a leading `v`.
+    pub installed: String,
+    /// The latest published release, without a leading `v`. `None` when the
+    /// release tag isn't a plain version (a pre-release, say).
+    pub latest: Option<String>,
+    /// `latest` is newer than `installed`.
+    pub available: bool,
+    pub channel: UpdateChannel,
+    /// How to update when the daemon can't do it itself, in words a user can
+    /// act on (for example the package manager command).
+    pub hint: Option<String>,
 }
 
 /// One open long-term-health episode (see [`IpcRequest::GetPeerHealth`]).
@@ -429,6 +474,36 @@ mod tests {
         let back = decode(&encode(&frame).unwrap()).unwrap();
         match back.body {
             Message::Request(IpcRequest::SetRelays { settings: s }) => assert_eq!(s, settings),
+            _ => panic!("wrong variant"),
+        }
+    }
+
+    #[test]
+    fn roundtrip_update() {
+        let frame = Frame {
+            id: 3,
+            body: Message::Request(IpcRequest::StartUpdate),
+        };
+        let back = decode(&encode(&frame).unwrap()).unwrap();
+        assert!(matches!(
+            back.body,
+            Message::Request(IpcRequest::StartUpdate)
+        ));
+
+        let info = UpdateInfo {
+            installed: "0.9.1".into(),
+            latest: Some("0.10.0".into()),
+            available: true,
+            channel: UpdateChannel::PackageManager,
+            hint: Some("Update it with: sudo dnf upgrade".into()),
+        };
+        let frame = Frame {
+            id: 4,
+            body: Message::Response(IpcResponse::Update(info.clone())),
+        };
+        let back = decode(&encode(&frame).unwrap()).unwrap();
+        match back.body {
+            Message::Response(IpcResponse::Update(i)) => assert_eq!(i, info),
             _ => panic!("wrong variant"),
         }
     }

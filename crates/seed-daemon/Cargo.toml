@@ -21,9 +21,17 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 anyhow.workspace = true
 directories.workspace = true
+# The update check: one HTTPS GET of the release feed, and its JSON. No gzip:
+# the answer is small and the feature would only add dependencies.
+serde_json.workspace = true
+ureq.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-service.workspace = true
+
+# getuid, to name this user's launchd domain when starting the update agent.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 
 # logind PrepareForSleep listener for suspend/resume self-heal (Linux only).
 [target.'cfg(target_os = "linux")'.dependencies]

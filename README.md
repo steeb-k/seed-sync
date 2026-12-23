@@ -76,6 +76,12 @@ seed-sync --status              # installed/latest version + service state
 seed-sync --uninstall [--purge] # remove (--purge also deletes synced data)
 ```
 
+The tray menu also has **Check for updates** (on Windows and macOS too). It tells
+you whether a newer version is out and, when one is, turns into **Update to** that
+version so one more click installs it. If you installed through your system's
+package manager, it tells you the command to run instead. The app also checks by
+itself once a day and notifies you once about each new version.
+
 Maintainers: releases are built and published by CI from a tag
 (**`docs/releasing.md`**, **`docs/ci-release.md`**); see
 **`docs/linux-packaging.md`** for the tarball, packages and auto-update,

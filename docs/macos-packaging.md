@@ -50,7 +50,11 @@ of `.github/workflows/build.yml` runs `scripts/package-macos.sh` on a hosted
 `macos-15` runner with the conda-forge GTK described below, which is what keeps
 the macOS 11 floor there ([`ci-release.md`](ci-release.md) §5). On macOS the updater is
 `seed-sync --update`, run daily by a launchd agent; the asset is
-`seed-sync-<ver>-macos-universal.tar.gz`.
+`seed-sync-<ver>-macos-universal.tar.gz`. The tray's **Check for updates** entry starts
+that agent on demand, through the daemon (`launchctl kickstart
+gui/<uid>/io.github.steeb_k.SeedSync.update`; see
+[`releasing.md`](releasing.md#check-for-updates-from-the-tray)). The agent has to be loaded
+for that, which it is not after `seed-sync --install --no-auto-update`.
 
 ## Files built (`packaging/macos/` + `scripts/`)
 

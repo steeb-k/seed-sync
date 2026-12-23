@@ -5,6 +5,14 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+### Added
+- **Check for updates, from the tray.** The tray menu has a new **Check for updates** entry that
+  says whether a newer version is out. When one is, the entry becomes **Update to** that version
+  and a click installs it; on a system-package install it names the package manager command
+  instead. The app also checks by itself once a day and tells you once about each new version.
+  The scheduled automatic updates are unchanged. `seed-cli check-update` and `seed-cli update` do
+  the same from a terminal.
+
 ## [0.9.1] - 2026-12-23
 
 ### Fixed
