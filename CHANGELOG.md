@@ -5,6 +5,8 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
 ### Added
 - **Post-quantum key exchange between devices.** Connections between two devices on this version
   or later agree their keys with a hybrid of X25519 and ML-KEM, so traffic recorded today stays
