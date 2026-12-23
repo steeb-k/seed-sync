@@ -56,7 +56,7 @@ rand = "0.10"
 
 # --- storage / fs ---
 rusqlite = { version = "0.44", features = ["bundled"] }
-walkdir = "2"
+walkdir = "3"
 globset = "0.4"
 directories = "6"
 hostname = "0.4"
