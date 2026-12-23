@@ -15,6 +15,7 @@
 
 mod notify;
 mod tray;
+mod update;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -639,6 +640,18 @@ fn build_ui(
     let tray_missing = Arc::new(AtomicUsize::new(0));
     let (tray_refresh_tx, tray_refresh_rx) = async_channel::unbounded::<()>();
     let (tray_pause_tx, tray_pause_rx) = async_channel::unbounded::<()>();
+    // The tray's "Check for updates" entry: `tray_update` carries its clicks to
+    // the update loop (`update::install`), which writes the version the entry
+    // should offer into `update_ready` and nudges the tray to re-render.
+    let update_ready: update::UpdateReady = Default::default();
+    let (tray_update_tx, tray_update_rx) = async_channel::unbounded::<()>();
+    update::install(update::UpdateWiring {
+        handle: net.handle.clone(),
+        socket: net.socket.clone(),
+        clicks: tray_update_rx,
+        ready: update_ready.clone(),
+        tray_refresh: tray_refresh_tx.clone(),
+    });
 
     // Toggle the global pause switch from its current known state, then refresh.
     let toggle_pause_all = {
@@ -1240,6 +1253,8 @@ fn build_ui(
         tray::TrayWiring {
             pause_tx: tray_pause_tx,
             paused: paused_state.clone(),
+            update_tx: tray_update_tx,
+            update: update_ready,
             refresh_rx: tray_refresh_rx,
             speeds: tray_speeds.clone(),
             stranded: tray_stranded.clone(),

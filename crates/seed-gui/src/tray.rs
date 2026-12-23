@@ -9,6 +9,11 @@
 //! The tray lives for the whole process, and closing the window hides it rather
 //! than quitting (see `main`), so the icon persists in the background. Double-
 //! clicking it (or the "Open" menu item) re-shows the window; "Quit" exits.
+//!
+//! The menu: **Open S.E.E.D.**, **Pause syncing** / **Resume syncing**, **Check
+//! for updates** (which reads **Update to <version>** once the GUI knows of one
+//! the daemon can install; see `update.rs`), and **Quit**. The tray only reports
+//! the clicks; it never checks for or installs anything itself.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 use std::sync::Arc;
@@ -21,9 +26,15 @@ pub struct TrayWiring {
     pub pause_tx: async_channel::Sender<()>,
     /// Current global pause state, written by the GTK side; drives the menu label.
     pub paused: Arc<AtomicBool>,
-    /// Fires when the tray should re-render — a pause flip, fresh throughput, or a
-    /// change in `stranded`. Used by the ksni backend (the `tray-icon` backend polls
-    /// instead).
+    /// The update entry was clicked: check, or install the update already found.
+    /// The update loop on the GTK side decides which it meant.
+    pub update_tx: async_channel::Sender<()>,
+    /// A version the daemon can install on request, written by the update loop;
+    /// drives the update entry's label.
+    pub update: crate::update::UpdateReady,
+    /// Fires when the tray should re-render — a pause flip, fresh throughput, a
+    /// change in `stranded`, or a new `update`. Used by the ksni backend (the
+    /// `tray-icon` backend polls instead).
     pub refresh_rx: async_channel::Receiver<()>,
     /// Latest throughput in bytes/sec as `(down, up)`, shown in the tooltip.
     pub speeds: Arc<(AtomicU64, AtomicU64)>,
@@ -78,6 +89,8 @@ pub fn install(app: &adw::Application, window: &adw::ApplicationWindow, wiring: 
     let TrayWiring {
         pause_tx,
         paused,
+        update_tx,
+        update,
         refresh_rx: _refresh_rx,
         speeds,
         stranded,
@@ -102,13 +115,18 @@ pub fn install(app: &adw::Application, window: &adw::ApplicationWindow, wiring: 
         true,
         None,
     );
+    // Reads "Update to <version>" once one is known; refreshed in the poll loop.
+    let mut last_update = crate::update::ready_version(&update);
+    let update_item = MenuItem::new(crate::update::menu_label(&update), true, None);
     let quit = MenuItem::new("Quit", true, None);
     let menu = Menu::new();
     let _ = menu.append(&open);
     let _ = menu.append(&pause);
+    let _ = menu.append(&update_item);
     let _ = menu.append(&quit);
     let open_id = open.id().clone();
     let pause_id = pause.id().clone();
+    let update_id = update_item.id().clone();
     let quit_id = quit.id().clone();
 
     let mut builder = TrayIconBuilder::new()
@@ -166,6 +184,13 @@ pub fn install(app: &adw::Application, window: &adw::ApplicationWindow, wiring: 
             });
             last_paused = now_paused;
         }
+        // Likewise the update entry, when a check finds (or no longer finds) a
+        // version to install.
+        let now_update = crate::update::ready_version(&update);
+        if now_update != last_update {
+            update_item.set_text(crate::update::menu_label(&update));
+            last_update = now_update;
+        }
         // Refresh the tooltip when the throughput — or the count of shares that can
         // reach nobody — changes.
         let now_speeds = (
@@ -193,6 +218,8 @@ pub fn install(app: &adw::Application, window: &adw::ApplicationWindow, wiring: 
                 open_window = true;
             } else if ev.id == pause_id {
                 let _ = pause_tx.try_send(());
+            } else if ev.id == update_id {
+                let _ = update_tx.try_send(());
             } else if ev.id == quit_id {
                 quit_app = true;
             }
@@ -379,6 +406,11 @@ mod linux {
         paused: std::sync::Arc<std::sync::atomic::AtomicBool>,
         /// A pause/resume menu click, bridged straight to the GTK loop.
         pause_tx: async_channel::Sender<()>,
+        /// A version the daemon can install, written by the GTK side; drives the
+        /// update entry's label.
+        update: crate::update::UpdateReady,
+        /// A click on the update entry, bridged straight to the GTK loop.
+        update_tx: async_channel::Sender<()>,
         /// Live throughput `(down, up)` in bytes/sec, shown in the tooltip.
         speeds: std::sync::Arc<(std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64)>,
         /// Shares that can reach no member at all; warned about in the tooltip.
@@ -436,6 +468,14 @@ mod linux {
                     label: pause_label.into(),
                     activate: Box::new(|t: &mut Self| {
                         let _ = t.pause_tx.try_send(());
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+                StandardItem {
+                    label: crate::update::menu_label(&self.update),
+                    activate: Box::new(|t: &mut Self| {
+                        let _ = t.update_tx.try_send(());
                     }),
                     ..Default::default()
                 }
@@ -508,6 +548,8 @@ mod linux {
         let super::TrayWiring {
             pause_tx,
             paused,
+            update_tx,
+            update,
             refresh_rx,
             speeds,
             stranded,
@@ -543,6 +585,8 @@ mod linux {
             tx,
             paused,
             pause_tx,
+            update,
+            update_tx,
             speeds,
             stranded,
             missing,
@@ -611,8 +655,9 @@ mod linux {
                             }
                         }
                     };
-                    // Re-render (menu label + tooltip) whenever the GTK side signals a
-                    // change — a pause flip, fresh throughput, or a stranded share.
+                    // Re-render (menu labels + tooltip) whenever the GTK side signals a
+                    // change — a pause flip, fresh throughput, a stranded share, or
+                    // an update found.
                     while refresh_rx.recv().await.is_ok() {
                         let _ = handle.update(|_| {}).await;
                     }

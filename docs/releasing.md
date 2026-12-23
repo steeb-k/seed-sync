@@ -47,6 +47,55 @@ Per-platform mechanics: [`windows-packaging.md`](windows-packaging.md),
 - A **dashed tag** (`v0.8.0-test1`) publishes a *prerelease*, which every updater,
   Obtainium and the package poller ignore. Rehearse every pipeline change that way.
 
+### Check for updates from the tray
+
+The scheduled updaters above are the only thing that downloads or installs. The tray's **Check
+for updates** entry (and `seed-cli check-update` / `seed-cli update`) is a way to look, and to
+run the same job sooner:
+
+- The GUI sends `IpcRequest::CheckUpdate` when the entry is clicked, about 90 seconds after it
+  starts, and then once a day (an unprompted check that fails is retried after an hour, quietly).
+  The daemon (`seed-daemon/src/update.rs`) GETs
+  `https://api.github.com/repos/steeb-k/seed-sync-binaries/releases/latest`, compares the tag
+  with its own version number by number, and answers with `IpcResponse::Update`. A tag that is
+  not a plain version, such as a prerelease, is never offered. `SEED_BINARIES_REPO` in the
+  **daemon's** environment overrides the repo, as it does for the scripts, if it looks like
+  `owner/name`.
+- When an update is available on an install that has an update job, the entry reads **Update to
+  <version>**. A click sends `IpcRequest::StartUpdate`, and the daemon starts that job and
+  returns:
+
+  | Install | Job the daemon starts |
+  |---------|-----------------------|
+  | Linux tarball (`~/.local/bin`) | `systemctl --user start --no-block seed-sync-update.service` |
+  | Windows MSI | `schtasks /Run /TN SeedSyncUpdate` |
+  | macOS | `launchctl kickstart gui/<uid>/io.github.steeb_k.SeedSync.update` |
+
+  The daemon starts the job instead of running the updater as its own child because the updater
+  stops the daemon, and on systemd a child in the daemon's cgroup would be killed with it.
+- On a `.deb` / `.rpm` / Arch install there is no update job. The daemon reports
+  `UpdateChannel::PackageManager` with the package manager command, the GUI announces the
+  version with that command, the entry stays **Check for updates**, and `StartUpdate` is
+  refused. A development build reports `UpdateChannel::Unknown` and is refused the same way.
+- A new version is announced once. A failed check is reported only if the user asked for it.
+- The update job restarts the daemon **and** the tray GUI, so the notification "Updating SEED
+  Sync to <version>" is the last thing the old GUI says.
+- On macOS the update agent's plist is always installed but only loaded when auto-update was left
+  on. After `seed-sync --install --no-auto-update`, `StartUpdate` fails with a message that says
+  to run `seed-sync --update` in a terminal.
+
+**Who can send these requests.** `StartUpdate` takes no arguments: a caller cannot name a
+version, a URL or a file, and nothing from the check reaches an installer, because the job does
+its own lookup. The most a caller gains is that the scheduled update to the latest official
+release happens now. On Linux and macOS the daemon runs as the logged-in user and its socket is
+in that user's data directory, so a caller that can reach it could run `seed-sync --update`
+anyway. On Windows the daemon is a LocalSystem service and its pipe is open to every
+authenticated local user ([`windows-packaging.md`](windows-packaging.md), "Service account vs.
+IPC reachability"), so **any local user can make the machine install the latest release without
+a prompt**. That is the accepted trade-off. A local user can also make the daemon query GitHub
+repeatedly, which costs the machine's address some of its unauthenticated API allowance and
+nothing else.
+
 ## Versioning
 
 - The workspace version lives once in the root `Cargo.toml` `[workspace.package]`;

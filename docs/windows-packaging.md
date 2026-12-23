@@ -137,6 +137,11 @@ The service stays **LocalSystem**; the GUI/CLI run as the user. They meet via:
   Users read/write (connect + IO, not create-instance). Lets the user GUI open the
   service's pipe. Verified: daemon started with no args is reachable via
   `seed-cli --socket %PROGRAMDATA%\SeedSync\seed.sock list`.
+- **What that DACL lets any local user do.** Every request the GUI can send, including
+  `StartUpdate`, which makes this SYSTEM service run the **SeedSyncUpdate** task now. The
+  request has no arguments and the task does its own lookup, so the effect is limited to
+  installing the latest official release sooner than the daily schedule would. See
+  [`releasing.md`](releasing.md#check-for-updates-from-the-tray).
 - **Named-pipe naming.** `socket_name(path)` uses `GenericFilePath` on Unix,
   `GenericNamespaced` (hashed path) on Windows.
 - **Keystore note.** Seeds the daemon stores live in the **service account's**
@@ -239,6 +244,11 @@ tag and, when newer, downloads the `*windows-x86_64.msi` asset and applies it wi
 (GTK DLLs included), and restarts it. Modes: default = check+apply, `-Check` =
 report only, `-RegisterTask` / `-UnregisterTask` = used by the MSI. Logs to
 `%PROGRAMDATA%\SeedSync\update.log`.
+
+The tray's **Update to <version>** entry runs the same task on demand: the GUI asks the
+daemon, and the daemon runs `schtasks /Run /TN SeedSyncUpdate`
+([`releasing.md`](releasing.md#check-for-updates-from-the-tray)). An ordinary user cannot
+start a SYSTEM task, which is why the request goes through the service.
 
 Cutting and publishing a release (`build-msi.ps1` → `publish-msi.ps1`) is covered
 in [`releasing.md`](releasing.md).
