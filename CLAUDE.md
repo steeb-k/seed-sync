@@ -60,7 +60,7 @@ bash scripts/run-linux.sh --skip-build   # relaunch without rebuilding
 
 Linux dev needs the GTK4 / Libadwaita / libdbus dev packages
 (`libgtk-4-dev libadwaita-1-dev libdbus-1-dev` on Debian/Ubuntu). The toolchain
-is pinned to stable Rust ≥ 1.85 via `rust-toolchain.toml`. If the build/run
+is pinned to stable Rust ≥ 1.91 via `rust-toolchain.toml`. If the build/run
 environment looks off, `scripts/run-linux.sh` self-checks and points at
 `docs/dev-environment.md`.
 
