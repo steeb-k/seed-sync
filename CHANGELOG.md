@@ -5,6 +5,34 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
+A maintenance release: no new features, a large dependency refresh, and every open security
+advisory cleared.
+
+### Changed
+- **Dependencies brought up to date.** The larger moves: `ed25519-dalek` 3, `rand` 0.10,
+  `rusqlite` 0.44 (and the SQLite it bundles), `uniffi` 0.33, `sysinfo` 0.40, `tray-icon` 0.26,
+  `directories` 6, `iroh-mdns-address-lookup` 0.6, `qrcode` 0.15, `hickory-resolver` 0.26.4 and
+  `rustls` 0.23.49, plus the usual round of minor and patch bumps. Config and data locations are
+  unchanged.
+- **cargo-deny is clean again**, so the release gate passes: `rustls-webpki`, `webpki-roots`,
+  `webpki-root-certs`, `ctutils` and `url` moved to patched releases (RUSTSEC-2026-0381, -0382,
+  -0383, -0385, -0592), and the `rusqlite` bump cleared RUSTSEC-2026-0459.
+- **Android gets the rustls platform verifier from the rustls Maven repository** instead of a
+  copy bundled inside the Rust crate, which newer versions of the crate no longer ship. The
+  version is read from `Cargo.lock`, so the Kotlin and Rust halves cannot drift apart.
+- The minimum Rust version is now 1.91 (was 1.85).
+- Dependabot now opens weekly update pull requests for Cargo and GitHub Actions. It skips
+  `iroh-blobs`, `iroh-gossip`, `iroh-docs` and `bao-tree`, which have to move together.
+
+### Removed
+- The unused `notify` dependency. Nothing in the workspace called it.
+
+### Fixed
+- Local-network (mDNS) discovery now replaces a peer's cached address when that peer shows up
+  with a new one, from the `iroh-mdns-address-lookup` update.
+
 ## [0.8.0] - 2026-09-17
 
 ### Added
