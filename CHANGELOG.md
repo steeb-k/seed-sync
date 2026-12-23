@@ -5,6 +5,13 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+### Fixed
+- **The daily auto-update on Linux tarball installs never ran an update.** The update timer runs
+  with systemd's `PATH`, which usually has no `~/.local/bin`, so `seed-sync --update` could not
+  find `seed-daemon` and stopped with "not installed". Running the command from a terminal
+  worked, which hid it. The script now looks in its own install directory first. Installs that
+  already have the broken script need one manual `seed-sync --update` to pick this up.
+
 ## [0.9.0] - 2026-12-22
 
 A maintenance release: no new features, a large dependency refresh, and every open security

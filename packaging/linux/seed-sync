@@ -24,6 +24,11 @@ ICONS_DIR="$HOME/.local/share/icons/hicolor"
 METAINFO_DIR="$HOME/.local/share/metainfo"
 DATA_DIR="$HOME/.local/share/seedsync"
 
+# Find our own binaries whatever PATH we were started with. The systemd user
+# manager's PATH usually has no ~/.local/bin, so the daily update timer could not
+# find seed-daemon, decided nothing was installed, and never updated.
+export PATH="$BIN_DIR:$PATH"
+
 WORKDIR=""
 trap 'rm -rf "${WORKDIR:-}"' EXIT
 
