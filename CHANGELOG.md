@@ -5,6 +5,13 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+### Fixed
+- **Every outgoing metadata sync was reported as failed since 0.10.0.** After the move to iroh
+  1.7, the last step of a sync, waiting for the other device to finish, returned an error even
+  though the data had been exchanged and stored. The log filled with `sync failed ... Failed to
+  close connection`, and a device stopped telling its other peers that new entries had arrived,
+  which slows how changes spread across several devices. Fixed in the patched `iroh-docs`.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added

@@ -45,8 +45,7 @@ pub async fn connect_and_sync(
 
     send_stream.finish().map_err(ConnectError::close)?;
     send_stream.stopped().await.map_err(ConnectError::close)?;
-    recv_stream
-        .read_to_end(0)
+    drain_finished(&mut recv_stream)
         .await
         .map_err(ConnectError::close)?;
 
@@ -89,6 +88,26 @@ pub async fn connect_and_sync(
     };
 
     Ok(res)
+}
+
+/// Wait for the peer to finish its side of the sync stream.
+///
+/// SEED-SYNC PATCH: upstream calls `read_to_end(0)` here. Since noq 1.7 (iroh 1.7)
+/// that returns `ReadError::ClosedStream` for a stream that has already been read
+/// to its end, where it used to return an empty read. The dialing side's
+/// `run_alice` always reads to the end, so every outgoing sync was reported as
+/// "Failed to close connection" after its data had been exchanged and stored, and
+/// the live engine then skipped registering the peer as useful and broadcasting
+/// the sync report to neighbors. A stream that is already finished is the outcome
+/// this call waits for, so treat it as success. Any other error still fails.
+async fn drain_finished(
+    recv_stream: &mut iroh::endpoint::RecvStream,
+) -> Result<(), iroh::endpoint::ReadToEndError> {
+    use iroh::endpoint::{ReadError, ReadToEndError};
+    match recv_stream.read_to_end(0).await {
+        Ok(_) | Err(ReadToEndError::Read(ReadError::ClosedStream)) => Ok(()),
+        Err(err) => Err(err),
+    }
 }
 
 /// Whether we want to accept or reject an incoming sync request.
@@ -148,8 +167,7 @@ where
         .stopped()
         .await
         .map_err(|error| AcceptError::close(peer, namespace, error))?;
-    recv_stream
-        .read_to_end(0)
+    drain_finished(&mut recv_stream)
         .await
         .map_err(|error| AcceptError::close(peer, namespace, error))?;
 
