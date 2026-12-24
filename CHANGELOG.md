@@ -5,6 +5,8 @@ Pre-1.0; prereleases are tagged `v<version>-test<N>`.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-23
+
 ### Fixed
 - **Every outgoing metadata sync was reported as failed since 0.10.0.** After the move to iroh
   1.7, the last step of a sync, waiting for the other device to finish, returned an error even
