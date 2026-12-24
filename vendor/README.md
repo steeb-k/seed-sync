@@ -16,7 +16,7 @@ Current state (verified 2026-07-24):
 | Crate | Version | Hunks | Issue | Upstream status |
 |-------|---------|-------|-------|-----------------|
 | `iroh-blobs` | 0.103.0 | 3 | known-issues #25, #9, #38 | unfixed on `main` |
-| `iroh-docs` | 0.101.0 | 2 | known-issues #5 | unfixed on `main` |
+| `iroh-docs` | 0.101.0 | 3 | known-issues #5; sync close on iroh 1.7 | unfixed on `main` |
 
 Issue numbers are the **current** `docs/known-issues.md` numbering. That doc was
 renumbered at some point and older source comments still cite the pre-renumber
@@ -113,6 +113,25 @@ The app keeps a backstop regardless: `DOC_READ_TIMEOUT_SECS = 120` in
 `seed-core`, so a future actor stall degrades instead of wedging.
 
 **Status:** still unfixed on upstream `main` (re-check before re-vendoring).
+
+## iroh-docs 0.101.0 — every outgoing sync reported as failed on iroh 1.7 (1 hunk)
+
+**Why:** `connect_and_sync` and `handle_connection` (`src/net.rs`) end a sync by
+calling `read_to_end(0)` on the receive stream, to wait for the peer to finish.
+Since noq 1.7 (iroh 1.7), that call returns `ReadError::ClosedStream` for a
+stream that has already been read to its end; before, it returned an empty read.
+The dialing side's `run_alice` always reads to the end, so every outgoing sync
+came back as `Failed to close connection: closed stream` after its data had been
+exchanged and stored. The live engine logs that as `sync failed` and skips the
+two things it does after a good sync: registering the peer as useful for the
+document, and broadcasting a sync report to its neighbors.
+
+**The patch:** a `drain_finished` helper used at both call sites. It treats
+`ClosedStream` from that final read as success and passes every other error on.
+
+**Status:** unfixed on upstream `main` (2026-12-23), which still requires
+`iroh = "1"` and has not been run against 1.7. Seen first in Nullgate 0.9.0,
+about four warnings a minute with two peers.
 
 ---
 

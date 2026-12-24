@@ -116,7 +116,7 @@ strip = true
 # iroh 1.4.0 (the queue now holds an address once; it has no cap, where our
 # patch capped at 64). Keep `iroh` at 1.4 or later.
 #
-# Vendored, two-hunk-patched iroh-docs 0.101.0 (see vendor/iroh-docs,
+# Vendored, three-hunk-patched iroh-docs 0.101.0 (see vendor/iroh-docs,
 # known-issues #5): the single-threaded docs sync actor deadlocked
 # against the LiveActor at fleet scale — per-insert event emission AWAITED a
 # bounded subscriber channel while holding the actor thread (sync.rs
