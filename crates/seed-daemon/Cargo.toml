@@ -35,7 +35,7 @@ libc = "0.2"
 
 # logind PrepareForSleep listener for suspend/resume self-heal (Linux only).
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = { version = "5", default-features = false, features = ["tokio"] }
+zbus = { version = "6", default-features = false, features = ["tokio"] }
 
 [dev-dependencies]
 tempfile = "3"
