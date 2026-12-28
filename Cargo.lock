@@ -3265,17 +3265,17 @@ dependencies = [
 
 [[package]]
 name = "ksni"
-version = "0.3.9"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a8d7f1e0780c380123b30566c46f273a42612eb54b607724ed99a6f7dedb332"
+checksum = "9099ded0b0743cfa2f5a3ac0794528a51f0f22fb340b74e0c1df2e33202c76e0"
 dependencies = [
- "arc-swap",
  "crossbeam-queue",
  "futures-util",
  "pastey",
+ "rustc-hash",
  "serde",
  "tokio",
- "zbus 5.16.0",
+ "zbus 6.8.0",
 ]
 
 [[package]]
@@ -7470,6 +7470,7 @@ dependencies = [
  "ordered-stream",
  "serde",
  "serde_repr",
+ "tokio",
  "uds_windows",
  "uuid",
  "windows-sys 0.101.0",
